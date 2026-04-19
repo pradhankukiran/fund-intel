@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -5,16 +6,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .db import async_engine
-from .models import Base
 from .routers import audit, metrics, query, tearsheet, upload
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-    async with async_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    logger.info("Startup complete. Run `alembic upgrade head` if schema is behind.")
     yield
 
 
