@@ -22,7 +22,7 @@ htmlcov/
 *.sqlite3
 
 # Uploads (runtime data; compose uses a named volume)
-backend/uploads/
+backend/uploads/*
 !backend/uploads/.gitkeep
 
 # Generated fixtures
