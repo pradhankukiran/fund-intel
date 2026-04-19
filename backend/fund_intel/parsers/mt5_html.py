@@ -10,7 +10,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup, Tag
 
-from .base import ParseResult, StatementParser
+from .base import ParseError, ParseResult, StatementParser
 from .normalizer import infer_asset_class, normalize_direction
 
 logger = logging.getLogger(__name__)
@@ -151,6 +151,11 @@ class MT5HtmlParser(StatementParser):
         acct_num = self._extract_account_number(soup)
         if acct_num:
             account_info["account_number"] = acct_num
+
+        if not trades and not positions:
+            raise ParseError(
+                "no deals or open positions found — not a recognizable MT5 HTML statement"
+            )
 
         return ParseResult(
             trades=trades,
