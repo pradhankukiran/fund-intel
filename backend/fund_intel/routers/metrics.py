@@ -1,5 +1,7 @@
 """Metrics endpoints: summary, equity curve, PnL attribution, exposure, drift."""
 
+import logging
+
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -17,15 +19,31 @@ from ..schemas import (
     PnlAttributionItem,
 )
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(tags=["metrics"])
+
+# Hard cap on rows pulled for metrics computation; above this we log a warning
+# so operators can consider archival / date-range filters.
+_METRICS_ROW_CAP = 50_000
 
 
 async def _load_trades(db: AsyncSession, source_id: int) -> pd.DataFrame:
-    """Load trades for a source_id into a DataFrame."""
+    """Load trades for a source_id into a DataFrame, capped at _METRICS_ROW_CAP rows."""
     result = await db.execute(
-        select(Trade).where(Trade.source_id == source_id).order_by(Trade.close_time)
+        select(Trade)
+        .where(Trade.source_id == source_id)
+        .order_by(Trade.close_time)
+        .limit(_METRICS_ROW_CAP + 1)
     )
     trades = result.scalars().all()
+    if len(trades) > _METRICS_ROW_CAP:
+        logger.warning(
+            "source_id=%s exceeds _METRICS_ROW_CAP=%d; truncating (metrics are approximate)",
+            source_id,
+            _METRICS_ROW_CAP,
+        )
+        trades = trades[:_METRICS_ROW_CAP]
     if not trades:
         return pd.DataFrame()
 
@@ -51,13 +69,21 @@ async def _load_trades(db: AsyncSession, source_id: int) -> pd.DataFrame:
 
 
 async def _load_snapshots(db: AsyncSession, source_id: int) -> pd.DataFrame:
-    """Load daily snapshots for a source_id into a DataFrame."""
+    """Load daily snapshots for a source_id into a DataFrame (capped)."""
     result = await db.execute(
         select(DailySnapshot)
         .where(DailySnapshot.source_id == source_id)
         .order_by(DailySnapshot.date)
+        .limit(_METRICS_ROW_CAP + 1)
     )
     snapshots = result.scalars().all()
+    if len(snapshots) > _METRICS_ROW_CAP:
+        logger.warning(
+            "source_id=%s snapshots exceeds _METRICS_ROW_CAP=%d; truncating",
+            source_id,
+            _METRICS_ROW_CAP,
+        )
+        snapshots = snapshots[:_METRICS_ROW_CAP]
     if not snapshots:
         return pd.DataFrame()
 
@@ -99,22 +125,32 @@ async def metrics_summary(
     peak_date = mdd_info.get("peak_date") if isinstance(mdd_info, dict) else None
     trough_date = mdd_info.get("trough_date") if isinstance(mdd_info, dict) else None
 
+    pf = s["profit_factor"]
     return MetricsSummary(
         total_trades=s["total_trades"],
         total_pnl=round(s["total_pnl"], 2),
         win_rate=round(s["win_rate"], 4),
         avg_win=round(s["avg_win"], 2),
         avg_loss=round(s["avg_loss"], 2),
-        profit_factor=round(s["profit_factor"], 4) if s["profit_factor"] != float("inf") else 9999.99,
+        profit_factor=None if pf in (float("inf"), float("-inf")) else round(pf, 4),
         sharpe_ratio=round(s["sharpe"], 4),
         sortino_ratio=round(s["sortino"], 4),
         max_drawdown_pct=round(s["max_drawdown"], 4),
-        max_drawdown_peak_date=str(peak_date) if peak_date is not None else None,
-        max_drawdown_trough_date=str(trough_date) if trough_date is not None else None,
+        max_drawdown_peak_date=_iso_date(peak_date),
+        max_drawdown_trough_date=_iso_date(trough_date),
         annualized_volatility=round(s["annualized_vol"], 4),
         calmar_ratio=round(s["calmar_ratio"], 4),
         expectancy=round(s["expectancy"], 2),
     )
+
+
+def _iso_date(value) -> str | None:
+    """Stringify a date/Timestamp as YYYY-MM-DD; None passthrough."""
+    if value is None:
+        return None
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y-%m-%d")
+    return str(value)[:10]
 
 
 @router.get("/metrics/equity-curve", response_model=list[EquityCurvePoint])
