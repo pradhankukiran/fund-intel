@@ -16,7 +16,6 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? API_FALLBACK;
 
 if (typeof window !== "undefined" && !process.env.NEXT_PUBLIC_API_URL) {
   // Warn once in the browser so misconfigured prod builds are visible.
-  // eslint-disable-next-line no-console
   console.warn(
     `NEXT_PUBLIC_API_URL not set — falling back to ${API_FALLBACK}. ` +
       "Set it at build time for deployed environments.",

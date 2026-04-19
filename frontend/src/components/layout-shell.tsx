@@ -12,6 +12,8 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
+    // Next.js SSR has no localStorage; sync after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (localStorage.getItem(STORAGE_KEY) === "true") setCollapsed(true);
   }, []);
 

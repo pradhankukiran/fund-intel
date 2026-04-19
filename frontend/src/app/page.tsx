@@ -51,8 +51,11 @@ export default function DashboardPage() {
     if (activeSourceId === null) return;
 
     const controller = new AbortController();
+    // Initial loading state setup for a fetch-triggering effect.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true);
     setError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     Promise.all([
       getMetricsSummary(activeSourceId),

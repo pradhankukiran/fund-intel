@@ -18,9 +18,12 @@ export default function TearSheetPage() {
 
   useEffect(() => {
     if (activeSourceId === null) return;
+    // Initial fetch-triggered setStates; see https://react.dev/reference/react/useEffect
+    /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true);
     setPreviewHtml(null);
     setError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
     fetch(getTearSheetPreviewUrl(activeSourceId))
       .then((res) => {
         if (!res.ok) throw new Error(`Preview failed: ${res.status}`);
