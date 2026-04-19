@@ -16,6 +16,7 @@ Copy `.env.example` to `.env` and fill in:
 | `PHX_HOST`                             | yes      | FQDN Caddy will serve + embed in the web bundle         |
 | `FUND_INTEL_ANTHROPIC_API_KEY`         | for NL query | `sk-ant-api03-…`; leave empty to disable `/api/query` |
 | `FUND_INTEL_MAX_NL_QUERIES_PER_DAY`    | no       | Default 500; guards Claude spend                        |
+| `FUND_INTEL_REDIS_URL`                 | no       | Auto-set to `redis://redis:6379/0` in compose. Shared rate-limit + NL-budget state across api replicas. Unset = in-process counters (single replica only). |
 | `SENTRY_DSN`                           | no       | Enables error tracking when set                         |
 
 ## First boot
