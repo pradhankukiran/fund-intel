@@ -168,16 +168,16 @@ docker-compose.prod.yml    api + web + db + Caddy
 ## 🧪 Testing
 
 ```bash
-make test            # pytest, 26 tests
-make lint            # ruff
+make test            # pytest (backend) + vitest + tsc (frontend) — 26 + 15 tests
+make lint            # ruff + eslint
 make check           # lint + test
 ```
 
 Covers:
-- **Unit** — parser (MT5 happy path + malformed rejection), normalizer asset-class grid.
-- **Integration** — `/health`, `/ready`, `/metrics` Prometheus format, upload dedup, upload-parse-failure leaves no rows or files.
-
-Frontend tests are stubbed (Vitest + RTL are on the roadmap); type-check runs via `npx tsc --noEmit`.
+- **Backend unit** — parser (MT5 happy path + malformed rejection), normalizer asset-class grid.
+- **Backend integration** — `/health`, `/ready`, `/metrics` Prometheus format, upload dedup, upload-parse-failure leaves no rows or files.
+- **Frontend component** — format helpers (null-safe `profit_factor`), KpiStrip, TagStrategyDialog (click, submit, error).
+- **Frontend e2e** — Playwright chromium smoke over `/`, `/upload`, `/query`, `/tearsheet`. Run via `cd frontend && npm run test:e2e` with backend up.
 
 ## 🔐 Security
 
@@ -206,14 +206,14 @@ Frontend tests are stubbed (Vitest + RTL are on the roadmap); type-check runs vi
 
 ## 🛣 Roadmap
 
+- [x] Redis backend for rate limiting + NL budget (horizontal scale)
+- [x] Frontend strategy-tagging UI
+- [x] Frontend component tests (Vitest + RTL)
+- [x] Playwright end-to-end smoke
+- [x] GitHub Actions CI
 - [ ] Auth (email / magic link / OAuth)
 - [ ] Multi-tenant schema + per-user rate limits
-- [ ] Redis backend for rate limiting + NL budget (horizontal scale)
 - [ ] S3-compatible object storage for uploads
-- [ ] Frontend strategy-tagging UI
-- [ ] Frontend component tests (Vitest + RTL)
-- [ ] Playwright end-to-end smoke
-- [ ] GitHub Actions CI
 
 ## 📄 License
 
