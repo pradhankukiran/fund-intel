@@ -78,9 +78,7 @@ class CsvParser(StatementParser):
     def __init__(self, preset: str | dict[str, str] = "default") -> None:
         if isinstance(preset, str):
             if preset not in PRESETS:
-                raise ValueError(
-                    f"Unknown preset {preset!r}. Available: {list(PRESETS)}"
-                )
+                raise ValueError(f"Unknown preset {preset!r}. Available: {list(PRESETS)}")
             self._mapping: dict[str, str] = PRESETS[preset]
         else:
             self._mapping = preset
@@ -187,9 +185,7 @@ class CsvParser(StatementParser):
             }
             return max(counts, key=counts.get)  # type: ignore[arg-type]
 
-    def _resolve_columns(
-        self, actual_columns: list[str]
-    ) -> dict[str, str | None]:
+    def _resolve_columns(self, actual_columns: list[str]) -> dict[str, str | None]:
         """Map canonical column names to actual CSV column headers.
 
         Returns a dict of ``{canonical_name: actual_column_or_None}``.
@@ -307,12 +303,14 @@ class CsvParser(StatementParser):
         prev_balance = initial_balance
         for d, b in sorted(daily.items()):
             daily_pnl = round(b - prev_balance, 2)
-            snapshots.append({
-                "date": d,
-                "balance": b,
-                "equity": b,
-                "daily_pnl": daily_pnl,
-            })
+            snapshots.append(
+                {
+                    "date": d,
+                    "balance": b,
+                    "equity": b,
+                    "daily_pnl": daily_pnl,
+                }
+            )
             prev_balance = b
 
         return snapshots

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
 from ..db import get_db
-from ..models import DataSource, DailySnapshot, Position, Trade
+from ..models import DailySnapshot, DataSource, Position, Trade
 from ..parsers.base import ParseError
 from ..parsers.csv_generic import CsvParser
 from ..parsers.mt5_html import MT5HtmlParser
@@ -63,10 +63,10 @@ async def upload_file(request: Request, file: UploadFile, db: AsyncSession = Dep
         result = parser.parse(text, file.filename)
     except ParseError as e:
         logger.warning("parser rejected %s: %s", file.filename, e)
-        raise HTTPException(status_code=422, detail=f"Failed to parse file: {e}")
-    except Exception:
+        raise HTTPException(status_code=422, detail=f"Failed to parse file: {e}") from e
+    except Exception as exc:
         logger.exception("unexpected parser failure for %s", file.filename)
-        raise HTTPException(status_code=422, detail="Failed to parse file")
+        raise HTTPException(status_code=422, detail="Failed to parse file") from exc
 
     # All rows persist in one transaction; if anything fails nothing lands.
     source = DataSource(
@@ -178,10 +178,7 @@ async def list_sources(
     db: AsyncSession = Depends(get_db),
 ) -> list[dict]:
     result = await db.execute(
-        select(DataSource)
-        .order_by(DataSource.uploaded_at.desc())
-        .offset(offset)
-        .limit(limit)
+        select(DataSource).order_by(DataSource.uploaded_at.desc()).offset(offset).limit(limit)
     )
     sources = result.scalars().all()
     return [

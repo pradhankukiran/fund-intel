@@ -16,7 +16,7 @@ def parser() -> MT5HtmlParser:
 @pytest.fixture
 def mt5_html() -> str:
     if not FIXTURE.exists():
-        pytest.skip(f"generate fixture first: uv run python scripts/generate_synthetic.py")
+        pytest.skip("generate fixture first: uv run python scripts/generate_synthetic.py")
     return FIXTURE.read_text(encoding="utf-8")
 
 

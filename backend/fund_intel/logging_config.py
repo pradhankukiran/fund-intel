@@ -51,9 +51,7 @@ def configure_logging() -> None:
 
     # Route stdlib logging (uvicorn, sqlalchemy, anthropic, etc.) through structlog.
     handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(
-        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
-    )
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.INFO)

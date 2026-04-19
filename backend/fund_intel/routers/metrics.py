@@ -52,22 +52,24 @@ async def _load_trades(db: AsyncSession, source_id: int) -> pd.DataFrame:
 
     records = []
     for t in trades:
-        records.append({
-            "id": t.id,
-            "ticket": t.ticket,
-            "symbol": t.symbol,
-            "asset_class": t.asset_class,
-            "direction": t.direction,
-            "volume": t.volume,
-            "open_time": t.open_time,
-            "close_time": t.close_time,
-            "open_price": t.open_price,
-            "close_price": t.close_price,
-            "commission": t.commission,
-            "swap": t.swap,
-            "profit": t.profit,
-            "strategy_tag": t.strategy_tag,
-        })
+        records.append(
+            {
+                "id": t.id,
+                "ticket": t.ticket,
+                "symbol": t.symbol,
+                "asset_class": t.asset_class,
+                "direction": t.direction,
+                "volume": t.volume,
+                "open_time": t.open_time,
+                "close_time": t.close_time,
+                "open_price": t.open_price,
+                "close_price": t.close_price,
+                "commission": t.commission,
+                "swap": t.swap,
+                "profit": t.profit,
+                "strategy_tag": t.strategy_tag,
+            }
+        )
     return pd.DataFrame(records)
 
 
@@ -92,12 +94,14 @@ async def _load_snapshots(db: AsyncSession, source_id: int) -> pd.DataFrame:
 
     records = []
     for s in snapshots:
-        records.append({
-            "date": s.date,
-            "equity": s.equity,
-            "balance": s.balance,
-            "daily_pnl": s.daily_pnl,
-        })
+        records.append(
+            {
+                "date": s.date,
+                "equity": s.equity,
+                "balance": s.balance,
+                "daily_pnl": s.daily_pnl,
+            }
+        )
     return pd.DataFrame(records)
 
 
@@ -178,19 +182,23 @@ async def equity_curve(
     points = []
     for pt in curve:
         date_str = str(pt["date"])
-        points.append(EquityCurvePoint(
-            date=date_str,
-            equity=round(pt["equity"], 2),
-            balance=round(balance_map.get(date_str, pt["equity"]), 2),
-            drawdown_pct=round(pt["drawdown_pct"], 6),
-        ))
+        points.append(
+            EquityCurvePoint(
+                date=date_str,
+                equity=round(pt["equity"], 2),
+                balance=round(balance_map.get(date_str, pt["equity"]), 2),
+                drawdown_pct=round(pt["drawdown_pct"], 6),
+            )
+        )
     return points
 
 
 @router.get("/metrics/pnl-attribution", response_model=list[PnlAttributionItem])
 async def pnl_attribution(
     source_id: int = Query(..., description="Data source ID"),
-    by: str = Query("symbol", description="Group by: symbol, strategy, asset_class, period:M, period:W"),
+    by: str = Query(
+        "symbol", description="Group by: symbol, strategy, asset_class, period:M, period:W"
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     engine, _, _ = await _build_engine(db, source_id)

@@ -61,4 +61,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
-ignore = ["E501"]
+# B008: FastAPI's Depends()/Query() are the idiomatic default-arg factories.
+# E501: line length handled by the formatter.
+# SIM102: nested `if`s are sometimes clearer than compound conditions.
+ignore = ["E501", "B008", "SIM102"]

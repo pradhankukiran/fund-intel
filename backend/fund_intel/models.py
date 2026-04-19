@@ -1,7 +1,17 @@
 import json
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -19,10 +29,18 @@ class DataSource(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     account_info: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON
 
-    trades: Mapped[list["Trade"]] = relationship(back_populates="source", cascade="all, delete-orphan")
-    positions: Mapped[list["Position"]] = relationship(back_populates="source", cascade="all, delete-orphan")
-    daily_snapshots: Mapped[list["DailySnapshot"]] = relationship(back_populates="source", cascade="all, delete-orphan")
-    computed_metrics: Mapped[list["ComputedMetric"]] = relationship(back_populates="source", cascade="all, delete-orphan")
+    trades: Mapped[list["Trade"]] = relationship(
+        back_populates="source", cascade="all, delete-orphan"
+    )
+    positions: Mapped[list["Position"]] = relationship(
+        back_populates="source", cascade="all, delete-orphan"
+    )
+    daily_snapshots: Mapped[list["DailySnapshot"]] = relationship(
+        back_populates="source", cascade="all, delete-orphan"
+    )
+    computed_metrics: Mapped[list["ComputedMetric"]] = relationship(
+        back_populates="source", cascade="all, delete-orphan"
+    )
 
 
 class Trade(Base):
@@ -91,7 +109,9 @@ class ComputedMetric(Base):
     metric_name: Mapped[str] = mapped_column(String(100), index=True)
     metric_value: Mapped[float] = mapped_column(Float)
     parameters: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON
-    source_trade_ids: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON array of trade IDs
+    source_trade_ids: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )  # JSON array of trade IDs
     computed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     source: Mapped["DataSource"] = relationship(back_populates="computed_metrics")

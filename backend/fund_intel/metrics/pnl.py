@@ -23,9 +23,7 @@ def pnl_by_group(trades_df: pd.DataFrame, group_col: str) -> list[dict]:
     return sorted(results, key=lambda x: x["pnl"], reverse=True)
 
 
-def pnl_by_period(
-    trades_df: pd.DataFrame, period: str = "M"
-) -> list[dict]:
+def pnl_by_period(trades_df: pd.DataFrame, period: str = "M") -> list[dict]:
     """Group trades by time period (D/W/M/Y). Use close_time."""
     df = trades_df.copy()
     df = df.dropna(subset=["close_time"])

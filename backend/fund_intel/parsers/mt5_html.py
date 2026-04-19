@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import re
-from collections import defaultdict
 from datetime import date, datetime
 from typing import Any
 
@@ -30,9 +29,20 @@ class MT5HtmlParser(StatementParser):
 
     # Column names as they appear in a typical MT5 HTML statement.
     _DEAL_COLUMNS: list[str] = [
-        "time", "deal", "symbol", "type", "direction", "volume",
-        "price", "order", "commission", "fee", "swap", "profit",
-        "balance", "comment",
+        "time",
+        "deal",
+        "symbol",
+        "type",
+        "direction",
+        "volume",
+        "price",
+        "order",
+        "commission",
+        "fee",
+        "swap",
+        "profit",
+        "balance",
+        "comment",
     ]
 
     # ------------------------------------------------------------------
@@ -87,12 +97,15 @@ class MT5HtmlParser(StatementParser):
                         day = self._to_datetime(ts).date() if isinstance(ts, str) else ts.date()
                         balance_series[day] = bal
                     except ValueError:
-                        logger.warning("Skipping balance snapshot with unparseable timestamp: %r (row %d)", ts, row_idx)
+                        logger.warning(
+                            "Skipping balance snapshot with unparseable timestamp: %r (row %d)",
+                            ts,
+                            row_idx,
+                        )
                 continue
 
             # --- Regular buy/sell deals --------------------------------
             order_ticket = str(parsed.get("order", ""))
-            symbol = parsed.get("symbol", "")
 
             # Track running balance for snapshots (only when balance is nonzero,
             # since entry deal rows have an empty balance field).
@@ -103,7 +116,11 @@ class MT5HtmlParser(StatementParser):
                     day = self._to_datetime(ts).date() if isinstance(ts, str) else ts.date()
                     balance_series[day] = bal
                 except ValueError:
-                    logger.warning("Skipping deal snapshot with unparseable timestamp: %r (row %d)", ts, row_idx)
+                    logger.warning(
+                        "Skipping deal snapshot with unparseable timestamp: %r (row %d)",
+                        ts,
+                        row_idx,
+                    )
 
             # If we already have an entry with the same order ticket,
             # this deal is the exit side — build a round-trip trade.
@@ -113,7 +130,9 @@ class MT5HtmlParser(StatementParser):
                     trade = self._build_trade(entry, parsed)
                     trades.append(trade)
                 except ValueError as exc:
-                    logger.warning("Skipping trade due to timestamp error (row %d): %s", row_idx, exc)
+                    logger.warning(
+                        "Skipping trade due to timestamp error (row %d): %s", row_idx, exc
+                    )
             else:
                 # First leg — store as potential entry.
                 if order_ticket:
@@ -126,7 +145,9 @@ class MT5HtmlParser(StatementParser):
             try:
                 positions.append(self._entry_to_position(entry))
             except ValueError as exc:
-                logger.warning("Skipping position due to timestamp error (ticket %s): %s", _ticket, exc)
+                logger.warning(
+                    "Skipping position due to timestamp error (ticket %s): %s", _ticket, exc
+                )
 
         # Build daily snapshots sorted chronologically.
         sorted_balances = sorted(balance_series.items())
@@ -134,12 +155,14 @@ class MT5HtmlParser(StatementParser):
         prev_balance = 0.0
         for d, b in sorted_balances:
             daily_pnl = b - prev_balance if prev_balance else 0.0
-            snapshots.append({
-                "date": d.isoformat(),
-                "equity": b,
-                "balance": b,
-                "daily_pnl": round(daily_pnl, 2),
-            })
+            snapshots.append(
+                {
+                    "date": d.isoformat(),
+                    "equity": b,
+                    "balance": b,
+                    "daily_pnl": round(daily_pnl, 2),
+                }
+            )
             prev_balance = b
 
         account_info: dict[str, Any] = {
@@ -219,7 +242,9 @@ class MT5HtmlParser(StatementParser):
         # Drop the last row if it looks like a totals row (no timestamp).
         if data_rows:
             first_cell_text = data_rows[-1].find("td")
-            if first_cell_text and not re.search(r"\d{4}\.\d{2}\.\d{2}", first_cell_text.get_text(strip=True)):
+            if first_cell_text and not re.search(
+                r"\d{4}\.\d{2}\.\d{2}", first_cell_text.get_text(strip=True)
+            ):
                 data_rows = data_rows[:-1]
 
         return data_rows
@@ -234,7 +259,7 @@ class MT5HtmlParser(StatementParser):
         else:
             cell_texts = [c.get_text(strip=True) for c in cells[: len(self._DEAL_COLUMNS)]]
 
-        raw = dict(zip(self._DEAL_COLUMNS, cell_texts))
+        raw = dict(zip(self._DEAL_COLUMNS, cell_texts, strict=False))
 
         # Skip rows that don't have a meaningful type.
         raw_type = raw.get("type", "").strip().lower()
@@ -260,9 +285,7 @@ class MT5HtmlParser(StatementParser):
         }
         return parsed
 
-    def _build_trade(
-        self, entry: dict[str, Any], exit_: dict[str, Any]
-    ) -> dict[str, Any]:
+    def _build_trade(self, entry: dict[str, Any], exit_: dict[str, Any]) -> dict[str, Any]:
         """Combine an entry deal and exit deal into a single round-trip trade."""
         symbol = entry.get("symbol") or exit_.get("symbol") or ""
         entry_type = entry.get("type", "").lower()
@@ -274,8 +297,12 @@ class MT5HtmlParser(StatementParser):
 
         open_time_raw = entry.get("time", "")
         close_time_raw = exit_.get("time", "")
-        open_time = self._to_datetime(open_time_raw) if isinstance(open_time_raw, str) else open_time_raw
-        close_time = self._to_datetime(close_time_raw) if isinstance(close_time_raw, str) else close_time_raw
+        open_time = (
+            self._to_datetime(open_time_raw) if isinstance(open_time_raw, str) else open_time_raw
+        )
+        close_time = (
+            self._to_datetime(close_time_raw) if isinstance(close_time_raw, str) else close_time_raw
+        )
 
         return {
             "ticket": entry.get("order", entry.get("deal", "")),
@@ -288,18 +315,15 @@ class MT5HtmlParser(StatementParser):
             "open_price": entry.get("price", 0.0),
             "close_price": exit_.get("price", 0.0),
             "commission": round(
-                (entry.get("commission", 0.0) or 0.0)
-                + (exit_.get("commission", 0.0) or 0.0),
+                (entry.get("commission", 0.0) or 0.0) + (exit_.get("commission", 0.0) or 0.0),
                 2,
             ),
             "fee": round(
-                (entry.get("fee", 0.0) or 0.0)
-                + (exit_.get("fee", 0.0) or 0.0),
+                (entry.get("fee", 0.0) or 0.0) + (exit_.get("fee", 0.0) or 0.0),
                 2,
             ),
             "swap": round(
-                (entry.get("swap", 0.0) or 0.0)
-                + (exit_.get("swap", 0.0) or 0.0),
+                (entry.get("swap", 0.0) or 0.0) + (exit_.get("swap", 0.0) or 0.0),
                 2,
             ),
             "profit": exit_.get("profit", 0.0),
@@ -319,7 +343,11 @@ class MT5HtmlParser(StatementParser):
             direction = entry_type
 
         open_time_raw = entry.get("time", "")
-        open_time = MT5HtmlParser._to_datetime(open_time_raw) if isinstance(open_time_raw, str) else open_time_raw
+        open_time = (
+            MT5HtmlParser._to_datetime(open_time_raw)
+            if isinstance(open_time_raw, str)
+            else open_time_raw
+        )
 
         return {
             "ticket": entry.get("order", entry.get("deal", "")),
@@ -380,6 +408,5 @@ class MT5HtmlParser(StatementParser):
             except ValueError:
                 continue
         raise ValueError(
-            f"Unable to parse MT5 timestamp: {value!r}. "
-            f"Expected format like '2024.01.15 09:30:00'."
+            f"Unable to parse MT5 timestamp: {value!r}. Expected format like '2024.01.15 09:30:00'."
         )

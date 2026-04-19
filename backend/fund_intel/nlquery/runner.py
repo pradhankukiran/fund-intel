@@ -13,7 +13,7 @@ import json
 import logging
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from anthropic import Anthropic, APIStatusError
@@ -57,7 +57,7 @@ def _get_client() -> Anthropic:
 def _check_budget() -> None:
     """Bump the daily budget counter. Raise BudgetExceededError if over."""
     global _budget_date, _budget_count
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(UTC).date().isoformat()
     with _budget_lock:
         if _budget_date != today:
             _budget_date = today
@@ -128,9 +128,7 @@ def run_query(question: str, source_id: int | None = None) -> dict:
 
     messages: list[dict] = [{"role": "user", "content": question}]
     if source_id is not None:
-        messages[0]["content"] = (
-            f"[Context: analyzing data source #{source_id}]\n\n{question}"
-        )
+        messages[0]["content"] = f"[Context: analyzing data source #{source_id}]\n\n{question}"
 
     all_tool_calls: list[dict] = []
     all_trade_ids: list[int] = []
@@ -146,9 +144,7 @@ def run_query(question: str, source_id: int | None = None) -> dict:
         )
 
         if response.stop_reason != "tool_use":
-            answer = "".join(
-                getattr(block, "text", "") for block in response.content
-            )
+            answer = "".join(getattr(block, "text", "") for block in response.content)
             return {
                 "answer": answer,
                 "tool_calls": all_tool_calls,
@@ -176,17 +172,13 @@ def run_query(question: str, source_id: int | None = None) -> dict:
                 try:
                     result = handler(**tool_input)
                 except Exception as exc:  # fed back to Claude so it can recover
-                    logger.warning(
-                        "Tool handler %s raised %s", tool_name, exc, exc_info=True
-                    )
+                    logger.warning("Tool handler %s raised %s", tool_name, exc, exc_info=True)
                     result = {"error": str(exc)}
 
             if isinstance(result, dict) and "source_trade_ids" in result:
                 all_trade_ids.extend(result["source_trade_ids"])
 
-            all_tool_calls.append(
-                {"tool_name": tool_name, "input": tool_input, "result": result}
-            )
+            all_tool_calls.append({"tool_name": tool_name, "input": tool_input, "result": result})
 
             tool_results.append(
                 {

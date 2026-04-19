@@ -8,7 +8,6 @@ from typing import Any
 
 import numpy as np
 
-
 # ---------------------------------------------------------------------------
 # Symbol configuration
 # ---------------------------------------------------------------------------
@@ -17,7 +16,7 @@ SYMBOLS: dict[str, dict[str, Any]] = {
     "EURUSD": {
         "base_price": 1.0850,
         "pip_size": 0.0001,
-        "pip_value": 10.0,       # per 1.0 lot
+        "pip_value": 10.0,  # per 1.0 lot
         "volatility": 0.0005,
         "commission_per_lot": -3.50,
     },
@@ -202,7 +201,7 @@ def generate_mt5_html(
     volume_indices = rng.integers(0, len(VOLUME_CHOICES), size=num_trades)
     hold_minutes = rng.integers(5, 480, size=num_trades)  # 5 min to 8 hours
     gap_minutes = rng.integers(10, 720, size=num_trades)  # gap between trades
-    price_moves = rng.standard_normal(num_trades)          # z-scores
+    price_moves = rng.standard_normal(num_trades)  # z-scores
     swap_vals = rng.uniform(-2.0, 0.5, size=num_trades)
 
     # Build trades --------------------------------------------------------

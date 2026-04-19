@@ -3,9 +3,10 @@
 import asyncio
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from ..nlquery.runner import BudgetExceededError, run_query
+from ..ratelimit import limiter
 from ..schemas import QueryRequest, QueryResponse, ToolCall
 
 logger = logging.getLogger(__name__)
@@ -14,17 +15,16 @@ router = APIRouter(tags=["query"])
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query_endpoint(req: QueryRequest):
+@limiter.limit("20/minute")
+async def query_endpoint(request: Request, req: QueryRequest):
     try:
-        result = await asyncio.to_thread(
-            run_query, question=req.question, source_id=req.source_id
-        )
+        result = await asyncio.to_thread(run_query, question=req.question, source_id=req.source_id)
     except BudgetExceededError as exc:
         logger.warning("NL query rejected: %s", exc)
-        raise HTTPException(status_code=429, detail=str(exc))
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
         # e.g. missing Anthropic API key
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return QueryResponse(
         answer=result["answer"],

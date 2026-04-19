@@ -60,9 +60,7 @@ class AuditTracer:
 
     @staticmethod
     async def get_trail(db: AsyncSession, metric_id: int) -> AuditTrail | None:
-        result = await db.execute(
-            select(ComputedMetric).where(ComputedMetric.id == metric_id)
-        )
+        result = await db.execute(select(ComputedMetric).where(ComputedMetric.id == metric_id))
         metric = result.scalar_one_or_none()
         if not metric:
             return None

@@ -21,9 +21,7 @@ _MAX_TRADE_IDS_PER_GROUP = 100
 def _load_trades_sync(source_id: int) -> pd.DataFrame:
     with SyncSessionLocal() as session:
         result = session.execute(
-            select(Trade)
-            .where(Trade.source_id == source_id)
-            .order_by(Trade.close_time)
+            select(Trade).where(Trade.source_id == source_id).order_by(Trade.close_time)
         )
         trades = result.scalars().all()
         if not trades:
@@ -75,9 +73,7 @@ def _load_snapshots_sync(source_id: int) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def handle_get_pnl_attribution(
-    source_id: int, group_by: str = "symbol"
-) -> dict:
+def handle_get_pnl_attribution(source_id: int, group_by: str = "symbol") -> dict:
     """Compute PnL attribution grouped by the requested dimension."""
     trades_df = _load_trades_sync(source_id)
     snapshots_df = _load_snapshots_sync(source_id)
@@ -148,9 +144,7 @@ def handle_get_exposure_concentration(source_id: int) -> dict:
     }
 
 
-def handle_get_style_drift(
-    source_id: int, lookback_days: int = 90
-) -> dict:
+def handle_get_style_drift(source_id: int, lookback_days: int = 90) -> dict:
     """Detect style drift by comparing recent vs baseline periods."""
     trades_df = _load_trades_sync(source_id)
 
@@ -168,9 +162,7 @@ def handle_get_style_drift(
     }
 
 
-def handle_get_trades(
-    source_id: int, symbol: str | None = None, limit: int = 20
-) -> dict:
+def handle_get_trades(source_id: int, symbol: str | None = None, limit: int = 20) -> dict:
     """Retrieve individual trade records, optionally filtered by symbol."""
     trades_df = _load_trades_sync(source_id)
 
@@ -178,9 +170,7 @@ def handle_get_trades(
         return {"error": "No trades found for this source", "source_trade_ids": []}
 
     if symbol:
-        trades_df = trades_df[
-            trades_df["symbol"].str.upper() == symbol.upper()
-        ]
+        trades_df = trades_df[trades_df["symbol"].str.upper() == symbol.upper()]
 
     # Take the most recent trades up to the limit
     limited = trades_df.tail(limit)

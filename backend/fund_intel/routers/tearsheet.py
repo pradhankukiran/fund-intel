@@ -30,20 +30,44 @@ async def _build_engine(db: AsyncSession, source_id: int) -> tuple[MetricsEngine
     if not trades:
         raise HTTPException(404, f"No trades for source {source_id}")
 
-    trades_df = pd.DataFrame([{
-        "id": t.id, "symbol": t.symbol, "asset_class": t.asset_class,
-        "direction": t.direction, "volume": t.volume, "profit": t.profit,
-        "open_time": t.open_time, "close_time": t.close_time,
-        "strategy_tag": t.strategy_tag,
-    } for t in trades])
+    trades_df = pd.DataFrame(
+        [
+            {
+                "id": t.id,
+                "symbol": t.symbol,
+                "asset_class": t.asset_class,
+                "direction": t.direction,
+                "volume": t.volume,
+                "profit": t.profit,
+                "open_time": t.open_time,
+                "close_time": t.close_time,
+                "strategy_tag": t.strategy_tag,
+            }
+            for t in trades
+        ]
+    )
 
     snap_result = await db.execute(
-        select(DailySnapshot).where(DailySnapshot.source_id == source_id).order_by(DailySnapshot.date)
+        select(DailySnapshot)
+        .where(DailySnapshot.source_id == source_id)
+        .order_by(DailySnapshot.date)
     )
     snaps = snap_result.scalars().all()
-    snaps_df = pd.DataFrame([{
-        "date": s.date, "equity": s.equity, "balance": s.balance, "daily_pnl": s.daily_pnl,
-    } for s in snaps]) if snaps else pd.DataFrame()
+    snaps_df = (
+        pd.DataFrame(
+            [
+                {
+                    "date": s.date,
+                    "equity": s.equity,
+                    "balance": s.balance,
+                    "daily_pnl": s.daily_pnl,
+                }
+                for s in snaps
+            ]
+        )
+        if snaps
+        else pd.DataFrame()
+    )
 
     engine = MetricsEngine(trades_df, snaps_df)
     return engine, source.filename
@@ -73,7 +97,5 @@ async def tearsheet_download(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="tearsheet_{source_id}.pdf"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="tearsheet_{source_id}.pdf"'},
     )

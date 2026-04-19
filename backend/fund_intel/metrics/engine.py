@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from .concentration import asset_class_breakdown, hhi, top_n_exposure
+from .concentration import hhi, top_n_exposure
 from .drawdown import compute_drawdown_series, current_drawdown, max_drawdown
 from .pnl import pnl_by_group, pnl_by_period
 from .sharpe import sharpe_ratio
@@ -100,13 +100,9 @@ class MetricsEngine:
 
         # Calmar ratio: annualized return / abs(max drawdown)
         if not self._equity_series.empty and len(self._equity_series) >= 2:
-            total_return = (
-                self._equity_series.iloc[-1] / self._equity_series.iloc[0]
-            ) - 1
+            total_return = (self._equity_series.iloc[-1] / self._equity_series.iloc[0]) - 1
             n_days = (self._equity_series.index[-1] - self._equity_series.index[0]).days
-            ann_return = (
-                ((1 + total_return) ** (365 / n_days) - 1) if n_days > 0 else 0.0
-            )
+            ann_return = ((1 + total_return) ** (365 / n_days) - 1) if n_days > 0 else 0.0
             # A zero drawdown means infinite risk-adjusted return, not zero
             calmar = (ann_return / abs(max_dd_pct)) if max_dd_pct != 0 else float("inf")
         else:

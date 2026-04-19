@@ -12,9 +12,29 @@ import re
 # both halves are known ISO-4217 currency codes.  We keep a generous set so
 # that crosses like NZDCHF still match.
 _FOREX_CURRENCIES: set[str] = {
-    "AUD", "CAD", "CHF", "CNH", "CZK", "DKK", "EUR", "GBP", "HKD",
-    "HUF", "ILS", "JPY", "MXN", "NOK", "NZD", "PLN", "RON", "RUB",
-    "SEK", "SGD", "TRY", "USD", "ZAR",
+    "AUD",
+    "CAD",
+    "CHF",
+    "CNH",
+    "CZK",
+    "DKK",
+    "EUR",
+    "GBP",
+    "HKD",
+    "HUF",
+    "ILS",
+    "JPY",
+    "MXN",
+    "NOK",
+    "NZD",
+    "PLN",
+    "RON",
+    "RUB",
+    "SEK",
+    "SGD",
+    "TRY",
+    "USD",
+    "ZAR",
 }
 
 _INDEX_PATTERNS: list[re.Pattern[str]] = [
@@ -60,6 +80,7 @@ _SHORT_SYNONYMS: set[str] = {"sell", "short", "s", "-1", "0"}
 # ---------------------------------------------------------------------------
 # Public helpers
 # ---------------------------------------------------------------------------
+
 
 def infer_asset_class(symbol: str) -> str:
     """Return the probable asset class for a trading symbol.
