@@ -14,14 +14,31 @@ services:
       retries: 5
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    # AOF on for durability across restarts; mostly used for rate-limit counters
+    # and daily NL-query budget — losing the state means limits reset, not data loss.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
   api:
     build: ./backend
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       FUND_INTEL_DATABASE_URL: postgresql+asyncpg://fund_intel:${POSTGRES_PASSWORD}@db:5432/fund_intel
       FUND_INTEL_SYNC_DATABASE_URL: postgresql+psycopg://fund_intel:${POSTGRES_PASSWORD}@db:5432/fund_intel
+      FUND_INTEL_REDIS_URL: redis://redis:6379/0
       FUND_INTEL_ANTHROPIC_API_KEY: ${FUND_INTEL_ANTHROPIC_API_KEY:-}
       FUND_INTEL_MAX_NL_QUERIES_PER_DAY: ${FUND_INTEL_MAX_NL_QUERIES_PER_DAY:-500}
       FUND_INTEL_CORS_ORIGINS: '["https://${PHX_HOST:?set PHX_HOST in .env}"]'
@@ -62,6 +79,7 @@ services:
 
 volumes:
   db_data:
+  redis_data:
   uploads:
   caddy_data:
   caddy_config:
