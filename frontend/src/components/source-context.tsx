@@ -16,6 +16,7 @@ interface SourceContextValue {
   activeSourceId: number | null;
   setActiveSourceId: (id: number) => void;
   isLoading: boolean;
+  error: string | null;
   refresh: () => Promise<void>;
 }
 
@@ -25,9 +26,11 @@ export function SourceProvider({ children }: { children: ReactNode }) {
   const [sources, setSources] = useState<DataSource[]>([]);
   const [activeSourceId, setActiveSourceId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const s = await getSources();
       setSources(s);
@@ -35,7 +38,8 @@ export function SourceProvider({ children }: { children: ReactNode }) {
         setActiveSourceId(s[0].id);
       }
     } catch (err) {
-      console.error("Failed to load sources:", err);
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -48,7 +52,14 @@ export function SourceProvider({ children }: { children: ReactNode }) {
 
   return (
     <SourceContext.Provider
-      value={{ sources, activeSourceId, setActiveSourceId, isLoading, refresh }}
+      value={{
+        sources,
+        activeSourceId,
+        setActiveSourceId,
+        isLoading,
+        error,
+        refresh,
+      }}
     >
       {children}
     </SourceContext.Provider>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Upload } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, Upload } from "lucide-react";
 import { useSource } from "@/components/source-context";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { PerformancePanel } from "@/components/dashboard/performance-panel";
@@ -12,6 +12,7 @@ import { DriftAlertsPanel } from "@/components/dashboard/drift-alerts-panel";
 import { RecentTradesPanel } from "@/components/dashboard/recent-trades-panel";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
 import {
   getMetricsSummary,
   getEquityCurve,
@@ -28,19 +29,30 @@ import type {
 } from "@/lib/types";
 
 export default function DashboardPage() {
-  const { sources, activeSourceId, isLoading: sourcesLoading } = useSource();
+  const {
+    sources,
+    activeSourceId,
+    isLoading: sourcesLoading,
+    error: sourcesError,
+    refresh: refreshSources,
+  } = useSource();
   const [summary, setSummary] = useState<MetricsSummary | null>(null);
   const [equityCurve, setEquityCurve] = useState<EquityCurvePoint[]>([]);
   const [exposure, setExposure] = useState<ExposureItem[]>([]);
   const [drift, setDrift] = useState<DriftAlert[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const retry = useCallback(() => setReloadToken((n) => n + 1), []);
 
   useEffect(() => {
     if (activeSourceId === null) return;
 
     const controller = new AbortController();
     setLoading(true);
+    setError(null);
 
     Promise.all([
       getMetricsSummary(activeSourceId),
@@ -60,7 +72,8 @@ export default function DashboardPage() {
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          console.error("Failed to load dashboard data:", err);
+          const message = err instanceof Error ? err.message : String(err);
+          setError(message);
         }
       })
       .finally(() => {
@@ -68,9 +81,34 @@ export default function DashboardPage() {
       });
 
     return () => controller.abort();
-  }, [activeSourceId]);
+  }, [activeSourceId, reloadToken]);
 
   if (sourcesLoading) return <LoadingSkeleton />;
+
+  if (sourcesError) {
+    return (
+      <div
+        role="alert"
+        className="border border-destructive/40 bg-destructive/5 p-6 text-sm"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            className="h-5 w-5 flex-shrink-0 text-destructive"
+            aria-hidden
+          />
+          <div className="flex-1 space-y-2">
+            <p className="font-medium text-destructive">
+              API unreachable — could not list data sources
+            </p>
+            <p className="text-muted-foreground">{sourcesError}</p>
+            <Button size="sm" variant="outline" onClick={() => refreshSources()}>
+              Retry
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (sources.length === 0) {
     return (
@@ -81,6 +119,31 @@ export default function DashboardPage() {
         actionLabel="Go to Upload"
         actionHref="/upload"
       />
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="border border-destructive/40 bg-destructive/5 p-6 text-sm"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            className="h-5 w-5 flex-shrink-0 text-destructive"
+            aria-hidden
+          />
+          <div className="flex-1 space-y-2">
+            <p className="font-medium text-destructive">
+              Could not load dashboard data
+            </p>
+            <p className="text-muted-foreground">{error}</p>
+            <Button size="sm" variant="outline" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        </div>
+      </div>
     );
   }
 
