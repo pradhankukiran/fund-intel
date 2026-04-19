@@ -1,20 +1,28 @@
 # Convenience wrappers. All commands assume dev Postgres is running
 # (`docker compose up -d db` from repo root).
 
-.PHONY: help test fmt lint check migrate seed clean
+.PHONY: help test test-backend test-frontend fmt lint lint-frontend check migrate seed clean
 
 help:
 	@echo "Targets:"
-	@echo "  test      run backend tests"
-	@echo "  fmt       format backend code (ruff)"
-	@echo "  lint      lint backend code (ruff check)"
-	@echo "  check     lint + test"
-	@echo "  migrate   apply alembic migrations to dev DB"
-	@echo "  seed      generate synthetic statement + ingest via API"
-	@echo "  clean     remove __pycache__ and .pytest_cache"
+	@echo "  test           run backend + frontend tests"
+	@echo "  test-backend   run pytest (backend)"
+	@echo "  test-frontend  run vitest + tsc (frontend)"
+	@echo "  fmt            format backend code (ruff)"
+	@echo "  lint           lint backend code (ruff check)"
+	@echo "  lint-frontend  lint frontend (eslint)"
+	@echo "  check          lint (backend+frontend) + tests"
+	@echo "  migrate        apply alembic migrations to dev DB"
+	@echo "  seed           generate synthetic statement + ingest via API"
+	@echo "  clean          remove __pycache__ and .pytest_cache"
 
-test:
+test: test-backend test-frontend
+
+test-backend:
 	cd backend && uv run pytest -v
+
+test-frontend:
+	cd frontend && npm run typecheck && npm test
 
 fmt:
 	cd backend && uv run ruff format .
@@ -22,7 +30,10 @@ fmt:
 lint:
 	cd backend && uv run ruff check .
 
-check: lint test
+lint-frontend:
+	cd frontend && npm run lint
+
+check: lint lint-frontend test
 
 migrate:
 	cd backend && uv run alembic upgrade head
