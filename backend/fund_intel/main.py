@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import health
 from .config import settings
 from .routers import audit, metrics, query, tearsheet, upload
 
@@ -28,13 +29,11 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
+# Orchestrator probes at root path (outside /api).
+app.include_router(health.router)
+
 app.include_router(upload.router, prefix="/api")
 app.include_router(metrics.router, prefix="/api")
 app.include_router(query.router, prefix="/api")
 app.include_router(tearsheet.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
-
-
-@app.get("/api/health")
-async def health():
-    return {"status": "ok"}
