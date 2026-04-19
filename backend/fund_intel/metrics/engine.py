@@ -40,8 +40,10 @@ class MetricsEngine:
         if missing_snap:
             raise ValueError(f"snapshots_df missing required columns: {missing_snap}")
 
-        self.trades_df = trades_df.copy()
-        self.snapshots_df = snapshots_df.copy()
+        # Engine is read-only over these DataFrames; no need to copy and
+        # double memory on large accounts.
+        self.trades_df = trades_df
+        self.snapshots_df = snapshots_df
         self.risk_free_rate = risk_free_rate
 
         # Pre-compute equity series and daily returns
