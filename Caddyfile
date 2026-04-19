@@ -1,0 +1,25 @@
+{$PHX_HOST} {
+    encode zstd gzip
+
+    # Never serve /metrics publicly. Remove this block if you gate via firewall instead.
+    @metrics path /metrics
+    respond @metrics "not found" 404
+
+    @api path /api/* /health /ready
+    handle @api {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-For {remote_host}
+        }
+    }
+
+    handle {
+        reverse_proxy web:3000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto https
+        }
+    }
+}

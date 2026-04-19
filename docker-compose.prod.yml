@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: fund_intel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: fund_intel
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fund_intel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FUND_INTEL_DATABASE_URL: postgresql+asyncpg://fund_intel:${POSTGRES_PASSWORD}@db:5432/fund_intel
+      FUND_INTEL_SYNC_DATABASE_URL: postgresql+psycopg://fund_intel:${POSTGRES_PASSWORD}@db:5432/fund_intel
+      FUND_INTEL_ANTHROPIC_API_KEY: ${FUND_INTEL_ANTHROPIC_API_KEY:-}
+      FUND_INTEL_MAX_NL_QUERIES_PER_DAY: ${FUND_INTEL_MAX_NL_QUERIES_PER_DAY:-500}
+      FUND_INTEL_CORS_ORIGINS: '["https://${PHX_HOST:?set PHX_HOST in .env}"]'
+      FUND_INTEL_ENVIRONMENT: prod
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    volumes:
+      - uploads:/app/uploads
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://${PHX_HOST}/api
+    depends_on:
+      - api
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - api
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PHX_HOST: ${PHX_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  uploads:
+  caddy_data:
+  caddy_config:
