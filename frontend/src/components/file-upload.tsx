@@ -54,13 +54,17 @@ export function FileUpload({ onUploadComplete }: FileUploadProps) {
     <div className="space-y-4">
       <div
         {...getRootProps()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-10 transition-colors ${
+        role="button"
+        aria-label="Upload statement file"
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-none border-2 border-dashed p-10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           isDragActive
             ? "border-primary bg-primary/5"
             : "border-border bg-secondary/20 hover:border-muted-foreground/40"
         }`}
       >
-        <input {...getInputProps()} />
+        <input
+          {...getInputProps({ "aria-label": "Statement file to upload" })}
+        />
         {uploading ? (
           <div className="flex flex-col items-center gap-2">
             <div className="h-8 w-8 animate-spin rounded-none border-2 border-border border-t-primary" />
