@@ -9,6 +9,10 @@ from ..metrics.concentration import asset_class_breakdown
 from ..metrics.engine import MetricsEngine
 from ..models import DailySnapshot, Trade
 
+# Max trade_ids we expose per attribution group back to Claude.
+# Beyond this we mark `trade_ids_truncated: true` so the model knows not to enumerate.
+_MAX_TRADE_IDS_PER_GROUP = 100
+
 # ---------------------------------------------------------------------------
 # Data loaders (synchronous)
 # ---------------------------------------------------------------------------
@@ -86,7 +90,12 @@ def handle_get_pnl_attribution(
 
     all_trade_ids: list[int] = []
     for item in attribution:
-        all_trade_ids.extend(item.get("trade_ids", []))
+        ids = item.get("trade_ids", [])
+        all_trade_ids.extend(ids)
+        if len(ids) > _MAX_TRADE_IDS_PER_GROUP:
+            item["trade_ids"] = ids[:_MAX_TRADE_IDS_PER_GROUP]
+            item["trade_ids_truncated"] = True
+            item["trade_ids_total"] = len(ids)
 
     return {
         "group_by": group_by,
