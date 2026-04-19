@@ -95,7 +95,11 @@
       </div>
       <div class="metric-row">
         <span class="metric-label">Profit Factor</span>
+        {% if profit_factor is none %}
+        <span class="metric-value">&mdash;</span>
+        {% else %}
         <span class="metric-value {{ 'positive' if profit_factor >= 1 else 'negative' }}">{{ "%.2f"|format(profit_factor) }}</span>
+        {% endif %}
       </div>
       <div class="metric-row">
         <span class="metric-label">Expectancy</span>

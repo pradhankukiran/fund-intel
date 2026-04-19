@@ -62,7 +62,7 @@ def generate_tearsheet_html(
         win_rate=summary["win_rate"],
         avg_win=summary["avg_win"],
         avg_loss=summary["avg_loss"],
-        profit_factor=min(summary["profit_factor"], 9999.99),
+        profit_factor=None if summary["profit_factor"] in (float("inf"), float("-inf")) else summary["profit_factor"],
         expectancy=summary["expectancy"],
         sharpe=summary["sharpe"],
         sortino=summary["sortino"],
