@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -27,6 +27,10 @@ class DataSource(Base):
 
 class Trade(Base):
     __tablename__ = "trades"
+    __table_args__ = (
+        UniqueConstraint("source_id", "ticket", name="uq_trades_source_ticket"),
+        Index("ix_trades_source_close_time", "source_id", "close_time"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     source_id: Mapped[int] = mapped_column(Integer, ForeignKey("data_sources.id"), index=True)
@@ -55,6 +59,7 @@ class Position(Base):
     source_id: Mapped[int] = mapped_column(Integer, ForeignKey("data_sources.id"), index=True)
     ticket: Mapped[str] = mapped_column(String(50))
     symbol: Mapped[str] = mapped_column(String(50))
+    asset_class: Mapped[str] = mapped_column(String(50), default="unknown")
     direction: Mapped[str] = mapped_column(String(10))
     volume: Mapped[float] = mapped_column(Float)
     open_time: Mapped[datetime] = mapped_column(DateTime)
