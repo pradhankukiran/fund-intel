@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage/
+htmlcov/
+
+# Environment — never commit real values; .env.example may be committed as a template
+.env
+.env.*
+!.env.example
+
+# Database (SQLite leftovers; prod uses Postgres in compose)
+*.db
+*.sqlite3
+
+# Uploads (runtime data; compose uses a named volume)
+backend/uploads/
+!backend/uploads/.gitkeep
+
+# Generated fixtures
+backend/test_statement.html
+
+# Backups
+backups/
+
+# Node / Next.js
+node_modules/
+.next/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
