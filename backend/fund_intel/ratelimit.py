@@ -1,15 +1,23 @@
-"""Per-process rate limiter.
+"""Per-process / shared rate limiter.
 
-Uses slowapi's in-memory backend — fine for a single FastAPI worker. For
-multi-worker / horizontally-scaled deployments, swap to the Redis backend
-by passing ``storage_uri="redis://..."`` to ``Limiter``.
+Storage backend:
+  * ``FUND_INTEL_REDIS_URL`` set   → slowapi uses Redis (shared across replicas).
+  * unset                         → slowapi uses in-memory (single-process only).
 
 Trusts ``X-Forwarded-For`` since Caddy (or any reverse proxy) sits in front
 in production; in dev the request comes straight from the browser.
 """
 
+from __future__ import annotations
+
+import logging
+
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+
+from .config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def _client_ip(request) -> str:
@@ -20,4 +28,10 @@ def _client_ip(request) -> str:
     return get_remote_address(request)
 
 
-limiter = Limiter(key_func=_client_ip)
+_storage_uri = settings.redis_url or "memory://"
+if settings.redis_url:
+    logger.info("rate limiter using Redis storage")
+else:
+    logger.info("rate limiter using in-memory storage (single-process)")
+
+limiter = Limiter(key_func=_client_ip, storage_uri=_storage_uri)

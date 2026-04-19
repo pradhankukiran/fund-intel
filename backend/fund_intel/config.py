@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # Rate limit / cost control
     max_nl_queries_per_day: int = 500
 
+    # Optional Redis (shared state for rate limiter + NL budget across replicas).
+    # When empty, slowapi uses in-memory storage and NL budget uses a process-local counter.
+    redis_url: str = ""
+
     # Environment flag drives log format (dev = console, prod = JSON)
     environment: str = "dev"
 

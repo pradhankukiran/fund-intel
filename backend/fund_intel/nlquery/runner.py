@@ -4,7 +4,7 @@ Hardened against cost / latency risks:
   * Prompt caching on SYSTEM_PROMPT and TOOLS (cuts per-turn input tokens by ~2k)
   * httpx timeout on the Anthropic client
   * Exponential-backoff retry on 429 / 529
-  * Per-day query budget (process-local; see roadmap for Redis-backed version)
+  * Per-day query budget — Redis-backed when FUND_INTEL_REDIS_URL is set, process-local otherwise
   * source_id always injected when set by the caller (overrides any model guess)
   * source_trade_ids stripped from Claude-visible payload (kept for audit)
 """
@@ -16,6 +16,7 @@ import time
 from datetime import UTC, datetime
 
 import httpx
+import redis
 from anthropic import Anthropic, APIStatusError
 
 from ..config import settings
@@ -25,15 +26,17 @@ from .tools import TOOL_MAP, TOOLS
 logger = logging.getLogger(__name__)
 
 _client: Anthropic | None = None
+_redis_client: redis.Redis | None = None
 
-# Per-process daily budget counter. Resets at UTC midnight. Single-instance only —
-# roadmap: move to Redis / DB for multi-instance deployments.
+# Per-process daily budget counter (fallback when FUND_INTEL_REDIS_URL is unset).
 _budget_lock = threading.Lock()
 _budget_date: str | None = None
 _budget_count: int = 0
 
 _MAX_ITERATIONS = 5
 _RETRY_STATUSES = {429, 529}
+_BUDGET_KEY_PREFIX = "fund_intel:nl_budget:"
+_BUDGET_KEY_TTL_SECONDS = 90_000  # ~25h — safely spans a full UTC day
 
 
 class BudgetExceededError(RuntimeError):
@@ -54,18 +57,50 @@ def _get_client() -> Anthropic:
     return _client
 
 
+def _get_redis() -> redis.Redis | None:
+    """Return a lazily-cached Redis client, or None if no URL is configured."""
+    global _redis_client
+    if _redis_client is not None:
+        return _redis_client
+    if not settings.redis_url:
+        return None
+    _redis_client = redis.Redis.from_url(
+        settings.redis_url, decode_responses=True, socket_timeout=2
+    )
+    return _redis_client
+
+
 def _check_budget() -> None:
     """Bump the daily budget counter. Raise BudgetExceededError if over."""
-    global _budget_date, _budget_count
     today = datetime.now(UTC).date().isoformat()
+    limit = settings.max_nl_queries_per_day
+
+    client = _get_redis()
+    if client is not None:
+        key = f"{_BUDGET_KEY_PREFIX}{today}"
+        try:
+            pipe = client.pipeline()
+            pipe.incr(key)
+            pipe.expire(key, _BUDGET_KEY_TTL_SECONDS)
+            count, _ = pipe.execute()
+        except redis.RedisError:
+            logger.exception("Redis budget check failed; falling back to in-process counter")
+        else:
+            if count > limit:
+                raise BudgetExceededError(
+                    f"Daily NL query budget ({limit}) reached. Resets at UTC midnight."
+                )
+            return
+
+    # In-process fallback
+    global _budget_date, _budget_count
     with _budget_lock:
         if _budget_date != today:
             _budget_date = today
             _budget_count = 0
-        if _budget_count >= settings.max_nl_queries_per_day:
+        if _budget_count >= limit:
             raise BudgetExceededError(
-                f"Daily NL query budget ({settings.max_nl_queries_per_day}) reached. "
-                "Resets at UTC midnight."
+                f"Daily NL query budget ({limit}) reached. Resets at UTC midnight."
             )
         _budget_count += 1
 
