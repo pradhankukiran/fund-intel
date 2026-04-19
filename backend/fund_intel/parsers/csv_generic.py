@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 from typing import Any
 
 import pandas as pd
 
 from .base import ParseResult, StatementParser
 from .normalizer import infer_asset_class, normalize_direction
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Column mapping presets
@@ -151,8 +154,8 @@ class CsvParser(StatementParser):
                     raw_bal = str(df.iloc[first_row_idx][bal_col]).strip()
                     first_balance = self._to_float(raw_bal)
                     initial_balance = first_balance - first_profit
-                except (IndexError, KeyError, TypeError):
-                    pass
+                except (IndexError, KeyError, TypeError, ValueError) as exc:
+                    logger.warning("Could not derive initial balance from CSV: %s", exc)
 
         snapshots = self._build_snapshots(trades, initial_balance=initial_balance)
 
