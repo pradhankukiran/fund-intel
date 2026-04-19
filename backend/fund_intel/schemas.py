@@ -79,6 +79,13 @@ class ExposureItem(BaseModel):
     trade_count: int
 
 
+class AssetClassBreakdownItem(BaseModel):
+    asset_class: str
+    pnl: float
+    trade_count: int
+    pct_of_total: float
+
+
 class DriftAlert(BaseModel):
     metric: str
     description: str

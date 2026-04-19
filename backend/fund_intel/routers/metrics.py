@@ -7,11 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..audit.tracer import AuditTracer
 from ..db import get_db
 from ..drift.detector import detect_drift
+from ..metrics.concentration import asset_class_breakdown
 from ..metrics.engine import MetricsEngine
 from ..models import DailySnapshot, Trade
 from ..schemas import (
+    AssetClassBreakdownItem,
     DriftAlert,
     EquityCurvePoint,
     ExposureItem,
@@ -193,6 +196,21 @@ async def pnl_attribution(
     engine, _, _ = await _build_engine(db, source_id)
     items = engine.pnl_attribution(by=by)
 
+    # Record an audit row per group so /api/audit/{metric_id} can surface trade lineage.
+    for item in items:
+        try:
+            await AuditTracer.record(
+                db,
+                source_id=source_id,
+                metric_name=f"pnl_attribution:{by}:{item['group']}",
+                metric_value=float(item["pnl"]),
+                trade_ids=list(item.get("trade_ids", [])),
+                parameters={"group_by": by, "group": item["group"]},
+            )
+        except ValueError as exc:
+            logger.warning("audit skip for group=%s: %s", item.get("group"), exc)
+    await db.commit()
+
     return [
         PnlAttributionItem(
             group=item["group"],
@@ -202,6 +220,26 @@ async def pnl_attribution(
             trade_ids=item["trade_ids"],
         )
         for item in items
+    ]
+
+
+@router.get("/metrics/asset-class-breakdown", response_model=list[AssetClassBreakdownItem])
+async def asset_class_breakdown_endpoint(
+    source_id: int = Query(..., description="Data source ID"),
+    db: AsyncSession = Depends(get_db),
+):
+    trades_df = await _load_trades(db, source_id)
+    if trades_df.empty:
+        raise HTTPException(404, f"No trades found for source_id={source_id}")
+    breakdown = asset_class_breakdown(trades_df)
+    return [
+        AssetClassBreakdownItem(
+            asset_class=item["asset_class"],
+            pnl=round(float(item["pnl"]), 2),
+            trade_count=int(item["trade_count"]),
+            pct_of_total=round(float(item["pct_of_total"]), 4),
+        )
+        for item in breakdown
     ]
 
 
