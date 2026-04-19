@@ -38,6 +38,11 @@ node_modules/
 *.tsbuildinfo
 next-env.d.ts
 
+# Playwright artifacts
+playwright-report/
+test-results/
+/frontend/playwright/.cache/
+
 # IDE / editor
 .idea/
 .vscode/
