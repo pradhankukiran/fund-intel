@@ -61,7 +61,7 @@ function AlertRow({ alert }: { alert: DriftAlert }) {
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] transition-colors hover:bg-secondary/30"
       >
         <span
-          className={cn("h-2 w-2 shrink-0 rounded-full", severityDot[alert.severity])}
+          className={cn("h-2 w-2 shrink-0 rounded-none", severityDot[alert.severity])}
         />
         <Badge
           variant="outline"

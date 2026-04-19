@@ -74,7 +74,7 @@ export function Nav({ collapsed, onToggle }: NavProps) {
               )}
             >
               {active && (
-                <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
+                <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-none bg-primary" />
               )}
               <Icon className="h-4 w-4 shrink-0" />
               {!collapsed && <span>{label}</span>}
@@ -115,7 +115,7 @@ export function Nav({ collapsed, onToggle }: NavProps) {
               >
                 <span
                   className={cn(
-                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                    "h-1.5 w-1.5 shrink-0 rounded-none",
                     activeSourceId === s.id
                       ? "bg-primary"
                       : "bg-muted-foreground/40"

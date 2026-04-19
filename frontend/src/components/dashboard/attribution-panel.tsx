@@ -112,7 +112,7 @@ export function AttributionPanel({ sourceId }: { sourceId: number }) {
                     <ChartTooltip valueFormatter={(v) => formatCurrency(v)} />
                   }
                 />
-                <Bar dataKey="pnl" name="PnL" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="pnl" name="PnL" radius={[0, 0, 0, 0]}>
                   {data.map((entry, i) => (
                     <Cell
                       key={i}

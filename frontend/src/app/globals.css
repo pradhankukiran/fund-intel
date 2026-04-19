@@ -2,8 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -53,9 +51,10 @@
 }
 
 :root {
-  --radius: 0.5rem;
+  /* Sharp corners — no rounded anywhere */
+  --radius: 0;
 
-  /* Light enterprise palette */
+  /* Light enterprise palette (white backgrounds, no gradients) */
   --background: oklch(0.98 0.002 250);
   --foreground: oklch(0.15 0.01 250);
 
@@ -110,45 +109,6 @@
   --sidebar-accent-foreground: oklch(0.20 0.01 250);
   --sidebar-border: oklch(0.92 0.002 250);
   --sidebar-ring: oklch(0.55 0.14 185);
-}
-
-.dark {
-  --background: oklch(0.10 0.015 250);
-  --foreground: oklch(0.93 0.005 250);
-  --card: oklch(0.15 0.015 250);
-  --card-foreground: oklch(0.93 0.005 250);
-  --popover: oklch(0.15 0.015 250);
-  --popover-foreground: oklch(0.93 0.005 250);
-  --primary: oklch(0.78 0.17 185);
-  --primary-foreground: oklch(0.10 0.015 250);
-  --secondary: oklch(0.18 0.015 250);
-  --secondary-foreground: oklch(0.88 0.005 250);
-  --muted: oklch(0.18 0.015 250);
-  --muted-foreground: oklch(0.55 0.01 250);
-  --accent: oklch(0.18 0.02 200);
-  --accent-foreground: oklch(0.93 0.005 250);
-  --destructive: oklch(0.65 0.22 25);
-  --border: oklch(0.25 0.015 250);
-  --input: oklch(0.22 0.015 250);
-  --ring: oklch(0.78 0.17 185);
-  --profit: oklch(0.75 0.2 155);
-  --loss: oklch(0.70 0.2 22);
-  --severity-high: oklch(0.70 0.2 22);
-  --severity-medium: oklch(0.82 0.16 85);
-  --severity-low: oklch(0.65 0.08 230);
-  --chart-1: oklch(0.78 0.17 185);
-  --chart-2: oklch(0.62 0.15 260);
-  --chart-3: oklch(0.75 0.2 155);
-  --chart-4: oklch(0.82 0.16 85);
-  --chart-5: oklch(0.70 0.2 22);
-  --sidebar: oklch(0.08 0.02 250);
-  --sidebar-foreground: oklch(0.85 0.005 250);
-  --sidebar-primary: oklch(0.78 0.17 185);
-  --sidebar-primary-foreground: oklch(0.10 0.015 250);
-  --sidebar-accent: oklch(0.14 0.02 250);
-  --sidebar-accent-foreground: oklch(0.85 0.005 250);
-  --sidebar-border: oklch(0.20 0.02 250);
-  --sidebar-ring: oklch(0.78 0.17 185);
 }
 
 @layer base {

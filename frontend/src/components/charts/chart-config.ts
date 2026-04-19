@@ -1,4 +1,4 @@
-// Chart colors that work on both light and dark backgrounds
+// Flat enterprise chart palette — no gradients, no dark-theme forks.
 export const CHART_COLORS = {
   teal: "#0d9488",
   blue: "#4f6bed",
@@ -21,12 +21,6 @@ export const LOSS_COLOR = CHART_COLORS.coral;
 export const GRID_STROKE = "#e5e7eb";
 export const AXIS_TICK = { fontSize: 11, fill: "#6b7280" };
 
-export const AREA_GRADIENT_TEAL = {
-  start: { color: CHART_COLORS.teal, opacity: 0.2 },
-  end: { color: CHART_COLORS.teal, opacity: 0.02 },
-};
-
-export const AREA_GRADIENT_LOSS = {
-  start: { color: CHART_COLORS.coral, opacity: 0.15 },
-  end: { color: CHART_COLORS.coral, opacity: 0.02 },
-};
+// Flat fills instead of linearGradient — user preference is no gradients.
+export const AREA_FILL_TEAL = { color: CHART_COLORS.teal, opacity: 0.12 };
+export const AREA_FILL_LOSS = { color: CHART_COLORS.coral, opacity: 0.12 };

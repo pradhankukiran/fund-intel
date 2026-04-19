@@ -15,8 +15,8 @@ import {
   CHART_COLORS,
   GRID_STROKE,
   AXIS_TICK,
-  AREA_GRADIENT_TEAL,
-  AREA_GRADIENT_LOSS,
+  AREA_FILL_TEAL,
+  AREA_FILL_LOSS,
 } from "@/components/charts/chart-config";
 import { formatCompactCurrency } from "@/lib/format";
 import type { EquityCurvePoint } from "@/lib/types";
@@ -48,12 +48,6 @@ export function PerformancePanel({ data }: { data: EquityCurvePoint[] }) {
         {/* Equity Curve */}
         <ResponsiveContainer width="100%" height={260}>
           <AreaChart data={data} margin={{ top: 4, right: 12, bottom: 0, left: 4 }}>
-            <defs>
-              <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={AREA_GRADIENT_TEAL.start.color} stopOpacity={AREA_GRADIENT_TEAL.start.opacity} />
-                <stop offset="95%" stopColor={AREA_GRADIENT_TEAL.end.color} stopOpacity={AREA_GRADIENT_TEAL.end.opacity} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
             <XAxis
               dataKey="date"
@@ -82,7 +76,8 @@ export function PerformancePanel({ data }: { data: EquityCurvePoint[] }) {
               name="Equity"
               stroke={CHART_COLORS.teal}
               strokeWidth={1.5}
-              fill="url(#eqGrad)"
+              fill={AREA_FILL_TEAL.color}
+              fillOpacity={AREA_FILL_TEAL.opacity}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -90,12 +85,6 @@ export function PerformancePanel({ data }: { data: EquityCurvePoint[] }) {
         {/* Drawdown */}
         <ResponsiveContainer width="100%" height={120}>
           <AreaChart data={drawdownData} margin={{ top: 0, right: 12, bottom: 0, left: 4 }}>
-            <defs>
-              <linearGradient id="ddGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={AREA_GRADIENT_LOSS.start.color} stopOpacity={AREA_GRADIENT_LOSS.start.opacity} />
-                <stop offset="95%" stopColor={AREA_GRADIENT_LOSS.end.color} stopOpacity={AREA_GRADIENT_LOSS.end.opacity} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
             <XAxis
               dataKey="date"
@@ -124,7 +113,8 @@ export function PerformancePanel({ data }: { data: EquityCurvePoint[] }) {
               name="Drawdown"
               stroke={CHART_COLORS.coral}
               strokeWidth={1}
-              fill="url(#ddGrad)"
+              fill={AREA_FILL_LOSS.color}
+              fillOpacity={AREA_FILL_LOSS.opacity}
             />
           </AreaChart>
         </ResponsiveContainer>

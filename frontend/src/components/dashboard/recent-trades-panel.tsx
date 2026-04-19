@@ -46,7 +46,7 @@ export function RecentTradesPanel({ data }: { data: Trade[] }) {
                       <span className="flex items-center gap-1">
                         <span
                           className={cn(
-                            "h-1.5 w-1.5 rounded-full",
+                            "h-1.5 w-1.5 rounded-none",
                             trade.direction === "long" ? "bg-profit" : "bg-loss"
                           )}
                         />

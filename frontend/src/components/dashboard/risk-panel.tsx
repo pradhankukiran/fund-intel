@@ -73,7 +73,7 @@ export function RiskPanel({ data }: { data: MetricsSummary }) {
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full",
+                    "h-1.5 w-1.5 rounded-none",
                     indicatorColors[m.color]
                   )}
                 />

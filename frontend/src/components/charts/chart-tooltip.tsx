@@ -33,7 +33,7 @@ export function ChartTooltip({
       {payload.map((entry: TooltipPayloadEntry, i: number) => (
         <div key={i} className="flex items-center gap-2 text-xs">
           <span
-            className="h-2 w-2 shrink-0 rounded-full"
+            className="h-2 w-2 shrink-0 rounded-none"
             style={{ background: entry.color }}
           />
           <span className="text-muted-foreground">{entry.name}</span>
