@@ -14,8 +14,8 @@ class UploadResponse(BaseModel):
 
 
 class StrategyTagRequest(BaseModel):
-    trade_ids: list[int]
-    strategy: str
+    trade_ids: list[int] = Field(..., min_length=1, max_length=1000)
+    strategy: str = Field(..., min_length=1, max_length=100)
 
 
 # --- Trade ---
@@ -45,7 +45,8 @@ class MetricsSummary(BaseModel):
     win_rate: float
     avg_win: float
     avg_loss: float
-    profit_factor: float
+    # `None` means "undefined" (no losses → division by zero). UI should render "—".
+    profit_factor: float | None
     sharpe_ratio: float
     sortino_ratio: float
     max_drawdown_pct: float
