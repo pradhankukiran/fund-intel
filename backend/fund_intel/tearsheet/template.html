@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4 landscape; margin: 15mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header h1 span { color: #3b82f6; }
+  .header .meta { text-align: right; color: #94a3b8; font-size: 8px; }
+  .grid { display: flex; gap: 12px; margin-bottom: 12px; }
+  .col { flex: 1; }
+  .col-2 { flex: 2; }
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    margin-bottom: 6px;
+  }
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-label { color: #94a3b8; }
+  .metric-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .positive { color: #22c55e; }
+  .negative { color: #ef4444; }
+  .chart-img { width: 100%; height: auto; display: block; }
+  .footer {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #1e293b;
+    color: #475569;
+    font-size: 7px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>Fund</span>-Intel Tear Sheet</h1>
+  <div class="meta">
+    <div>{{ filename }}</div>
+    <div>{{ date_range }}</div>
+    <div>Generated: {{ generated_at }}</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <div class="card">
+      <div class="card-title">Performance Summary</div>
+      <div class="metric-row">
+        <span class="metric-label">Total PnL</span>
+        <span class="metric-value {{ 'positive' if total_pnl >= 0 else 'negative' }}">${{ "%.2f"|format(total_pnl) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Total Trades</span>
+        <span class="metric-value">{{ total_trades }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Win Rate</span>
+        <span class="metric-value">{{ "%.1f"|format(win_rate * 100) }}%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Avg Win / Loss</span>
+        <span class="metric-value">${{ "%.2f"|format(avg_win) }} / ${{ "%.2f"|format(avg_loss) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Profit Factor</span>
+        <span class="metric-value {{ 'positive' if profit_factor >= 1 else 'negative' }}">{{ "%.2f"|format(profit_factor) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Expectancy</span>
+        <span class="metric-value {{ 'positive' if expectancy >= 0 else 'negative' }}">${{ "%.2f"|format(expectancy) }}</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Risk Metrics</div>
+      <div class="metric-row">
+        <span class="metric-label">Sharpe Ratio</span>
+        <span class="metric-value {{ 'positive' if sharpe >= 1 else 'negative' if sharpe < 0 else '' }}">{{ "%.4f"|format(sharpe) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Sortino Ratio</span>
+        <span class="metric-value">{{ "%.4f"|format(sortino) }}</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Max Drawdown</span>
+        <span class="metric-value negative">{{ "%.2f"|format(max_drawdown * 100) }}%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Ann. Volatility</span>
+        <span class="metric-value">{{ "%.2f"|format(ann_vol * 100) }}%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Calmar Ratio</span>
+        <span class="metric-value">{{ "%.4f"|format(calmar) }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-2">
+    <div class="card">
+      <div class="card-title">Equity Curve</div>
+      <img class="chart-img" src="data:image/png;base64,{{ equity_chart|safe }}" />
+    </div>
+    <div class="card">
+      <div class="card-title">Drawdown</div>
+      <img class="chart-img" src="data:image/png;base64,{{ drawdown_chart|safe }}" />
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <div class="card">
+      <div class="card-title">PnL by Symbol</div>
+      <img class="chart-img" src="data:image/png;base64,{{ pnl_chart|safe }}" />
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div class="card-title">Exposure</div>
+      <img class="chart-img" src="data:image/png;base64,{{ exposure_chart|safe }}" />
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Fund-Intel &mdash; Allocator-Grade Risk &amp; Performance Intelligence &mdash; All metrics computed deterministically, no AI-generated numbers
+</div>
+
+</body>
+</html>
