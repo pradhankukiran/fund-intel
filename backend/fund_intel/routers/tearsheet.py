@@ -1,7 +1,7 @@
 """Tear sheet endpoints: preview HTML and download PDF."""
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import get_db
 from ..metrics.engine import MetricsEngine
 from ..models import DailySnapshot, DataSource, Trade
+from ..ratelimit import limiter
 from ..schemas import TearSheetPreview
 from ..tearsheet.generator import generate_tearsheet_html, generate_tearsheet_pdf
 
@@ -49,7 +50,9 @@ async def _build_engine(db: AsyncSession, source_id: int) -> tuple[MetricsEngine
 
 
 @router.get("/tearsheet/preview", response_model=TearSheetPreview)
+@limiter.limit("20/minute")
 async def tearsheet_preview(
+    request: Request,
     source_id: int = Query(..., description="Data source ID"),
     db: AsyncSession = Depends(get_db),
 ):
@@ -59,7 +62,9 @@ async def tearsheet_preview(
 
 
 @router.get("/tearsheet/download")
+@limiter.limit("10/minute")
 async def tearsheet_download(
+    request: Request,
     source_id: int = Query(..., description="Data source ID"),
     db: AsyncSession = Depends(get_db),
 ):

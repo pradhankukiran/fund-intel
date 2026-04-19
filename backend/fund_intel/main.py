@@ -4,9 +4,13 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi import _rate_limit_exceeded_handler
 
 from . import health
 from .config import settings
+from .ratelimit import limiter
 from .routers import audit, metrics, query, tearsheet, upload
 
 logger = logging.getLogger(__name__)
@@ -20,6 +24,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Fund-Intel", version="0.1.0", lifespan=lifespan)
+
+# Rate limiter (in-memory; see ratelimit.py for Redis swap notes).
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

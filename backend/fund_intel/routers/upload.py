@@ -5,7 +5,7 @@ import json
 import logging
 from pathlib import Path, PurePosixPath
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from ..parsers.base import ParseError
 from ..parsers.csv_generic import CsvParser
 from ..parsers.mt5_html import MT5HtmlParser
 from ..parsers.normalizer import infer_asset_class, normalize_direction
+from ..ratelimit import limiter
 from ..schemas import StrategyTagRequest, TradeOut, UploadResponse
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ PARSERS = {
 
 
 @router.post("/upload", response_model=UploadResponse)
-async def upload_file(file: UploadFile, db: AsyncSession = Depends(get_db)):
+@limiter.limit("10/minute")
+async def upload_file(request: Request, file: UploadFile, db: AsyncSession = Depends(get_db)):
     if not file.filename:
         raise HTTPException(400, "No filename provided")
 
@@ -155,7 +157,10 @@ async def upload_file(file: UploadFile, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/upload/tag-strategy")
-async def tag_strategy(req: StrategyTagRequest, db: AsyncSession = Depends(get_db)) -> dict:
+@limiter.limit("30/minute")
+async def tag_strategy(
+    request: Request, req: StrategyTagRequest, db: AsyncSession = Depends(get_db)
+) -> dict:
     result = await db.execute(select(Trade).where(Trade.id.in_(req.trade_ids)))
     trades = result.scalars().all()
     if not trades:
