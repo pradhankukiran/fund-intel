@@ -167,8 +167,17 @@ async def tag_strategy(req: StrategyTagRequest, db: AsyncSession = Depends(get_d
 
 
 @router.get("/sources")
-async def list_sources(db: AsyncSession = Depends(get_db)) -> list[dict]:
-    result = await db.execute(select(DataSource).order_by(DataSource.uploaded_at.desc()))
+async def list_sources(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    result = await db.execute(
+        select(DataSource)
+        .order_by(DataSource.uploaded_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
     sources = result.scalars().all()
     return [
         {
@@ -187,7 +196,7 @@ async def list_trades(
     symbol: str | None = None,
     strategy: str | None = None,
     offset: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=1000),
+    limit: int = Query(100, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
     q = select(Trade).order_by(Trade.close_time.desc())
