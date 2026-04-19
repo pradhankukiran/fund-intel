@@ -169,7 +169,7 @@ export default function DashboardPage() {
       {/* Row 3: Drift + Recent Trades */}
       <div className="grid gap-6 lg:grid-cols-2">
         <DriftAlertsPanel data={drift} />
-        <RecentTradesPanel data={trades} />
+        <RecentTradesPanel data={trades} onTagged={retry} />
       </div>
     </div>
   );
