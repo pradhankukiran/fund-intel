@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 from pathlib import Path, PurePosixPath
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
@@ -11,10 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import settings
 from ..db import get_db
 from ..models import DataSource, DailySnapshot, Position, Trade
+from ..parsers.base import ParseError
 from ..parsers.csv_generic import CsvParser
 from ..parsers.mt5_html import MT5HtmlParser
 from ..parsers.normalizer import infer_asset_class, normalize_direction
 from ..schemas import StrategyTagRequest, TradeOut, UploadResponse
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["upload"])
 
@@ -47,27 +51,22 @@ async def upload_file(file: UploadFile, db: AsyncSession = Depends(get_db)):
     sha256 = hashlib.sha256(content).hexdigest()
 
     # Check for duplicate
-    existing = await db.execute(
-        select(DataSource).where(DataSource.sha256 == sha256)
-    )
+    existing = await db.execute(select(DataSource).where(DataSource.sha256 == sha256))
     if existing.scalar_one_or_none():
         raise HTTPException(409, "This file has already been uploaded")
 
-    # Save file (sanitize filename to prevent path traversal)
-    upload_dir = Path(settings.upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = PurePosixPath(file.filename).name  # strips directory components
-    file_path = upload_dir / f"{sha256}_{safe_name}"
-    file_path.write_bytes(content)
-
-    # Parse
+    # Parse BEFORE writing anything. Parse failure must not leave orphan files on disk.
     text = content.decode("utf-8", errors="replace")
     try:
         result = parser.parse(text, file.filename)
-    except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Failed to parse file: {str(e)}")
+    except ParseError as e:
+        logger.warning("parser rejected %s: %s", file.filename, e)
+        raise HTTPException(status_code=422, detail=f"Failed to parse file: {e}")
+    except Exception:
+        logger.exception("unexpected parser failure for %s", file.filename)
+        raise HTTPException(status_code=422, detail="Failed to parse file")
 
-    # Store data source
+    # All rows persist in one transaction; if anything fails nothing lands.
     source = DataSource(
         filename=file.filename,
         file_type=ext,
@@ -77,61 +76,72 @@ async def upload_file(file: UploadFile, db: AsyncSession = Depends(get_db)):
     db.add(source)
     await db.flush()
 
-    # Store trades
     for t in result.trades:
-        trade = Trade(
-            source_id=source.id,
-            source_row=t.get("source_row", 0),
-            ticket=str(t["ticket"]),
-            symbol=t["symbol"],
-            asset_class=infer_asset_class(t["symbol"]),
-            direction=normalize_direction(t["direction"]),
-            volume=float(t["volume"]),
-            open_time=t["open_time"],
-            close_time=t["close_time"],
-            open_price=float(t["open_price"]),
-            close_price=float(t["close_price"]),
-            commission=float(t.get("commission", 0)),
-            swap=float(t.get("swap", 0)),
-            profit=float(t["profit"]),
+        db.add(
+            Trade(
+                source_id=source.id,
+                source_row=t.get("source_row", 0),
+                ticket=str(t["ticket"]),
+                symbol=t["symbol"],
+                asset_class=infer_asset_class(t["symbol"]),
+                direction=normalize_direction(t["direction"]),
+                volume=float(t["volume"]),
+                open_time=t["open_time"],
+                close_time=t["close_time"],
+                open_price=float(t["open_price"]),
+                close_price=float(t["close_price"]),
+                commission=float(t.get("commission", 0)),
+                swap=float(t.get("swap", 0)),
+                profit=float(t["profit"]),
+            )
         )
-        db.add(trade)
 
-    # Store positions
     for p in result.positions:
-        pos = Position(
-            source_id=source.id,
-            ticket=str(p["ticket"]),
-            symbol=p["symbol"],
-            direction=normalize_direction(p["direction"]),
-            volume=float(p["volume"]),
-            open_time=p["open_time"],
-            open_price=float(p["open_price"]),
-            current_price=float(p.get("current_price", p["open_price"])),
-            floating_pnl=float(p.get("floating_pnl", 0)),
+        db.add(
+            Position(
+                source_id=source.id,
+                ticket=str(p["ticket"]),
+                symbol=p["symbol"],
+                asset_class=infer_asset_class(p["symbol"]),
+                direction=normalize_direction(p["direction"]),
+                volume=float(p["volume"]),
+                open_time=p["open_time"],
+                open_price=float(p["open_price"]),
+                current_price=float(p.get("current_price", p["open_price"])),
+                floating_pnl=float(p.get("floating_pnl", 0)),
+            )
         )
-        db.add(pos)
 
-    # Store snapshots
     for s in result.snapshots:
-        snap = DailySnapshot(
-            source_id=source.id,
-            date=s["date"],
-            equity=float(s["equity"]),
-            balance=float(s["balance"]),
-            daily_pnl=float(s.get("daily_pnl", 0)),
+        db.add(
+            DailySnapshot(
+                source_id=source.id,
+                date=s["date"],
+                equity=float(s["equity"]),
+                balance=float(s["balance"]),
+                daily_pnl=float(s.get("daily_pnl", 0)),
+            )
         )
-        db.add(snap)
 
     await db.commit()
 
+    # Only after the DB is durable do we write the raw file to disk.
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = PurePosixPath(file.filename).name  # strips directory components
+    file_path = upload_dir / f"{sha256}_{safe_name}"
+    try:
+        file_path.write_bytes(content)
+    except OSError:
+        logger.exception("failed to write upload file to %s (DB already committed)", file_path)
+
     # Date range
-    dates = [t["open_time"] for t in result.trades]
     date_range = None
-    if dates:
+    if result.trades:
+        dates = [t["open_time"] for t in result.trades]
         date_range = (
             min(dates).strftime("%Y-%m-%d"),
-            max(d["close_time"] for d in result.trades).strftime("%Y-%m-%d"),
+            max(t["close_time"] for t in result.trades).strftime("%Y-%m-%d"),
         )
 
     return UploadResponse(

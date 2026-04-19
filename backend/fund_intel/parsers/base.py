@@ -7,6 +7,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+class ParseError(ValueError):
+    """Raised when a statement file cannot be parsed (malformed, unknown format, etc.)."""
+
+
 @dataclass
 class ParseResult:
     """Container for all data extracted from a single statement file.
