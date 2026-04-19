@@ -21,7 +21,8 @@ export function formatPercent(value: number): string {
   return `${(value * 100).toFixed(2)}%`;
 }
 
-export function formatRatio(value: number, decimals = 2): string {
+export function formatRatio(value: number | null | undefined, decimals = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return value.toFixed(decimals);
 }
 

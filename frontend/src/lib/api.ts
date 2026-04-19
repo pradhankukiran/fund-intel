@@ -1,5 +1,5 @@
 import type {
-  AuditTrail,
+  AssetClassBreakdownItem,
   DataSource,
   DriftAlert,
   EquityCurvePoint,
@@ -11,7 +11,17 @@ import type {
   UploadResponse,
 } from "./types";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_FALLBACK = "http://localhost:8000/api";
+const API = process.env.NEXT_PUBLIC_API_URL ?? API_FALLBACK;
+
+if (typeof window !== "undefined" && !process.env.NEXT_PUBLIC_API_URL) {
+  // Warn once in the browser so misconfigured prod builds are visible.
+  // eslint-disable-next-line no-console
+  console.warn(
+    `NEXT_PUBLIC_API_URL not set — falling back to ${API_FALLBACK}. ` +
+      "Set it at build time for deployed environments.",
+  );
+}
 
 async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, init);
@@ -77,6 +87,14 @@ export async function getExposure(sourceId: number): Promise<ExposureItem[]> {
   return fetchJSON<ExposureItem[]>(`/metrics/exposure?source_id=${sourceId}`);
 }
 
+export async function getAssetClassBreakdown(
+  sourceId: number,
+): Promise<AssetClassBreakdownItem[]> {
+  return fetchJSON<AssetClassBreakdownItem[]>(
+    `/metrics/asset-class-breakdown?source_id=${sourceId}`,
+  );
+}
+
 export async function getDrift(
   sourceId: number,
   lookbackDays = 90
@@ -96,11 +114,6 @@ export async function postQuery(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, source_id: sourceId }),
   });
-}
-
-// Audit
-export async function getAuditTrail(metricId: number): Promise<AuditTrail> {
-  return fetchJSON<AuditTrail>(`/audit/${metricId}`);
 }
 
 // Tearsheet

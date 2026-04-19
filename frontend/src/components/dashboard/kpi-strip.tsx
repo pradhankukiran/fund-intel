@@ -26,7 +26,12 @@ function buildKpis(data: MetricsSummary): KpiItem[] {
     {
       label: "Profit Factor",
       value: formatRatio(data.profit_factor),
-      colorClass: data.profit_factor >= 1 ? "text-profit" : "text-loss",
+      colorClass:
+        data.profit_factor === null
+          ? undefined
+          : data.profit_factor >= 1
+            ? "text-profit"
+            : "text-loss",
     },
     {
       label: "Sharpe",

@@ -37,7 +37,7 @@ export interface MetricsSummary {
   win_rate: number;
   avg_win: number;
   avg_loss: number;
-  profit_factor: number;
+  profit_factor: number | null;
   sharpe_ratio: number;
   sortino_ratio: number;
   max_drawdown_pct: number;
@@ -70,6 +70,13 @@ export interface ExposureItem {
   trade_count: number;
 }
 
+export interface AssetClassBreakdownItem {
+  asset_class: string;
+  pnl: number;
+  trade_count: number;
+  pct_of_total: number;
+}
+
 export interface DriftAlert {
   metric: string;
   description: string;
@@ -89,13 +96,4 @@ export interface QueryResponse {
   answer: string;
   tool_calls: ToolCall[];
   source_trade_ids: number[];
-}
-
-export interface AuditTrail {
-  metric_id: number;
-  metric_name: string;
-  metric_value: number;
-  parameters: Record<string, unknown> | null;
-  computed_at: string;
-  source_trades: Trade[];
 }
